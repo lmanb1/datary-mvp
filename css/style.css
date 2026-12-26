@@ -20,3 +20,7 @@ nav{overflow-y:auto}
 @media(max-width:600px){.chip:has([data-a=filt],[data-a=tech],[data-a=cf]){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:-4px -16px;padding:4px 16px}.chip::-webkit-scrollbar{display:none}.chip>[data-a=filt],.chip>[data-a=tech],.chip>[data-a=cf]{flex:none}}
 @media(max-width:400px){h1{font-size:25px}}
 @media(max-width:345px){.top .logo{font-size:0}nav a.n{font-size:10.5px}[data-f=m] .av{display:none}.g3 .card .mut{font-size:12px;letter-spacing:-.02em}}
+.keys{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.keys::-webkit-scrollbar{display:none}.keys button{flex:none;min-height:40px;min-width:40px;padding:6px 11px;border-radius:10px;font:600 14px/1.2 ui-monospace,Menlo,Consolas,monospace}.keys .nm{background:var(--soft);border-color:transparent;color:var(--blue)}.keys+.keys{margin-top:-6px}
+textarea.code{field-sizing:content;max-height:420px;tab-size:2}
+.msg b+p{margin-top:4px}.msg p{overflow-wrap:anywhere}.msg.no p,.msg.ok p{color:var(--ink)}
+@media(min-width:821px){.keys{flex-wrap:wrap}.keys+.keys{display:none}}
