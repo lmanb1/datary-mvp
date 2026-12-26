@@ -51,7 +51,7 @@ function typo(src,t){
   const names=columns(t).flat(2).map(fold),words=noText(src).match(/[\p{L}_]+/gu)||[];
   for(const w of words){
     const u=w.toUpperCase();
-    if(w.length<4||SQL_KW.includes(u)||names.includes(fold(w))||['ELSE','LIKE','OVER','NULL','RANK','WITH','FULL','CAST','DATE','UNION','OUTER','RIGHT','CROSS','EXCEPT','EXISTS','SUBSTR','UPPER','LOWER','TRIM','COALESCE','IFNULL','PARTITION','STRFTIME','CONCAT'].includes(u))continue;
+    if(w.length<4||SQL_KW.includes(u)||names.includes(fold(w))||['ELSE','LIKE','OVER','NULL','RANK','WITH','FULL','CAST','DATE','UNION','OUTER','RIGHT','CROSS','EXCEPT','EXISTS','SUBSTR','LAG','LEAD','UPPER','LOWER','TRIM','COALESCE','IFNULL','PARTITION','STRFTIME','CONCAT'].includes(u))continue;
     const k=SQL_KW.find(x=>x.length>=4&&dist(u,x)===1);
     if(k)return`"${w}" yazmısan. Yəqin ki, ${k} olmalıdır.`;
   }
@@ -73,7 +73,7 @@ function explainError(m,src,t){
   }
   if(x=m.match(/no such table: (.+)/)){const k=nearest(x[1],t.tb);return`"${x[1]}" adlı cədvəl yoxdur.${k?` Bəlkə "${k}" yazmaq istəyirdin?`:''} Bu tapşırıqda: ${t.tb.join(', ')}.`}
   if(x=m.match(/ambiguous column name: (.+)/))return`"${x[1]}" sütunu iki cədvəldə də var. Hansını istədiyini göstər: məsələn, m.${x[1].split('.').pop()}.`;
-  if(x=m.match(/no such function: (.+)/)){const k=nearest(x[1],['COUNT','SUM','AVG','MIN','MAX','ROUND','SUBSTR','STRFTIME','RANK']);return`"${x[1]}" adlı funksiya yoxdur.${k?` Bəlkə ${k} yazmaq istəyirdin?`:''}`}
+  if(x=m.match(/no such function: (.+)/)){const k=nearest(x[1],['COUNT','SUM','AVG','MIN','MAX','ROUND','SUBSTR','STRFTIME','RANK','LAG']);return`"${x[1]}" adlı funksiya yoxdur.${k?` Bəlkə ${k} yazmaq istəyirdin?`:''}`}
   if(x=m.match(/wrong number of arguments to function (\w+)/))return`${x[1]} funksiyasının mötərizəsində dəyərlərin sayı düz deyil.`;
   if(/misuse of aggregate/.test(m))return'COUNT, SUM, AVG kimi funksiyalar WHERE-də işləmir. Qrupu süzmək üçün GROUP BY-dan sonra HAVING yaz.';
   if(/misuse of window function/.test(m))return'Pəncərə funksiyasını WHERE-də işlətmək olmur. Onu alt sorğuda hesabla, sonra kənarda süz.';
@@ -85,9 +85,11 @@ function explainError(m,src,t){
   if(ty)return ty;
   if(o>0)return'Mötərizə bağlanmayıb. Hər açılan mötərizə üçün bağlanan olmalıdır.';
   if(o<0)return'Artıq bağlanan mötərizə var.';
+  if(/incomplete input/.test(m)&&/\bBETWEEN\b(?![\s\S]*\bAND\b)/i.test(p))return'BETWEEN iki ucu AND ilə yazmağı tələb edir: BETWEEN 100 AND 900.';
   if(/incomplete input/.test(m))return'Sorğu yarımçıqdır. Sonuncu hissəni tamamla.';
   if(x=m.match(/near "(.+?)": syntax error/)){
     if(cl)return cl;
+    if(/\bBETWEEN\b(?![\s\S]*\bAND\b)/i.test(p))return'BETWEEN iki ucu AND ilə yazmağı tələb edir: BETWEEN 100 AND 900.';
     if(/,\s*(FROM|WHERE|GROUP|ORDER)\b/i.test(p))return`${x[1]} sözündən əvvəl artıq vergül var.`;
     if(/\b(GROUP|ORDER)\s+(?!BY\b)/i.test(p))return`${/\bGROUP\s+(?!BY\b)/i.test(p)?'GROUP':'ORDER'} sözündən sonra BY yazılmalıdır.`;
     return`"${x[1]}" sözünün yanında yazılış səhvi var. Ondan əvvəlki hissəni yoxla: vergül, boşluq və ya açar söz çatışmaya bilər.`;
@@ -116,6 +118,8 @@ function advice(t,src,d){
   const vals=new Set(t.tb.flatMap(n=>d.exec('SELECT * FROM '+n)[0].values.flat()).filter(v=>typeof v==='string'));
   for(const q of bareSQL(src).match(/'(?:[^']|'')*'/g)||[]){const w=q.slice(1,-1),v=[...vals].find(z=>z!==w&&fold(z)===fold(w));if(v&&!vals.has(w)){L.push(`Cədvəldə "${v}" yazılıb, səndə isə "${w}". Hərflər eyni olmalıdır.`);break}}
   if(has(/\bJOIN\b/i)&&!has(/\b(ON|USING)\b/i)||/\bFROM\s+\w+(\s+\w+)?\s*,\s*\w+/i.test(s)&&!has(/\bWHERE\b/i))L.push('Cədvəlləri bağlayan şərt yoxdur, ona görə hər sətir hər sətirlə birləşib. ON ilə şərti yaz.');
+  const key=(sol.match(/\b\w+_id\b/i)||[])[0];
+  if(key&&has(/\bJOIN\b/i)&&!s.toLowerCase().includes(key))L.push(`Cədvəllər ${key} sütunu ilə bağlanmalıdır, ON şərtini yoxla.`);
   if(need(/\bLEFT\b/i)&&has(/\bJOIN\b/i))L.push('Adi JOIN uyğunluğu olmayan sətirləri silir. Onları saxlamaq üçün LEFT JOIN lazımdır.');
   if(need(/\bGROUP\s+BY\b/i)&&AGG.test(s))L.push('GROUP BY yoxdur, ona görə bütün sətirlər bir qrup sayılıb.');
   else if(need(/\bGROUP\s+BY\b/i))L.push('Hər qrup üçün bir sətir lazımdır: GROUP BY və hesablama funksiyası işlət.');
@@ -124,30 +128,43 @@ function advice(t,src,d){
   if(need(/\bWHERE\b/i)&&!has(/\bHAVING\b/i))L.push('Sətirləri şərtə görə süzmək üçün WHERE lazımdır.');
   if(need(/\bLIMIT\b/i))L.push('Sətirlərin sayını məhdudlaşdırmaq üçün LIMIT lazımdır.');
   if(need(/\bCASE\b/i))L.push('Şərtə görə dəyər vermək üçün CASE WHEN lazımdır.');
+  if(need(/\bLIKE\b/i)&&has(/\bWHERE\b/i))L.push('Mətnin bir hissəsini axtarmaq üçün LIKE lazımdır.');
+  if(need(/\bOVER\b/i))L.push('Hər sətirdə başqa sətirləri də nəzərə almaq üçün pəncərə funksiyası lazımdır: OVER (ORDER BY …).');
+  const F={SUM:'Cəm üçün SUM',COUNT:'Saymaq üçün COUNT',AVG:'Ortalama üçün AVG',MAX:'Ən böyük dəyər üçün MAX',MIN:'Ən kiçik dəyər üçün MIN'};
+  for(const f in F)if(need(new RegExp('\\b'+f+'\\s*\\(','i')))L.push(F[f]+' lazımdır.');
   if(need(/\bROUND\b/i))L.push('Nəticəni yuvarlaqlaşdırmaq üçün ROUND lazımdır.');
-  return L[0]||'';
+  const lits=x=>(bareSQL(x).match(/'(?:[^']|'')*'|"[^"]*"/g)||[]).map(q=>q.slice(1,-1)),mine=lits(src),lit=lits(t.sol).find(x=>!x.includes('%')&&!mine.includes(x));
+  if(lit)L.push(`Tapşırıqdakı "${lit}" sorğunda yoxdur.`);
+  const ops=x=>x.match(/<>|!=|<=|>=|<|>/g)||[],uo=ops(s),op=ops(sol).find(x=>!uo.includes(x));
+  if(op&&uo.length)L.push(`Müqayisə işarəsini yoxla: burada ${op} lazımdır, səndə ${uo[0]} yazılıb.`);
+  if(need(/\bAND\b/i)&&has(/\bOR\b/i))L.push('OR ilə şərtlərdən birinin ödənməsi bəsdir. İkisi də ödənsin deyə AND yaz.');
+  if((sol.match(/\bSELECT\b/gi)||[]).length>(s.match(/\bSELECT\b/gi)||[]).length&&!has(/\bOVER\b/i))L.push('Bir sorğunun nəticəsini digərində işlətmək üçün mötərizədə alt sorğu yaz.');
+  const nums=x=>x.match(/\b\d+(\.\d+)?\b/g)||[],un=nums(s),nm=nums(sol).find(x=>!un.includes(x));
+  if(nm&&!/\bCASE\b/i.test(sol))L.push(`Tapşırıqdakı ${nm} ədədi sorğunda yoxdur.`);
+  return L[0]||t.hint;
 }
 
 function judge(t,src,alt){
   const d=openDb(t,alt);
   try{
     const e=d.exec(t.sol)[0],all=d.exec(src),r=all[all.length-1]||{columns:[],values:[]};
-    const bad=r.columns.length?compare(t,r,e):{why:'empty',y:e.values.length};
+    let flat=noText(src);while(/\([^()]*\)/.test(flat))flat=flat.replace(/\([^()]*\)/g,' ');
+    const bad=r.columns.length?compare(t,r,e)||(t.ord&&!/\bORDER\s+BY\b/i.test(flat)?{why:'order',luck:1}:null):{why:'empty',y:e.values.length};
     return{r,e,bad,tip:bad?advice(t,src,d):''};
   }finally{d.close()}
 }
 
 function reason(t,src,j){
   const b=j.bad,ex=a=>[...new Set(a.map(showRow))].slice(0,2).map(r=>`"${r}"`).join(' və ');
-  if(b.why==='empty')return[`Sorğu işlədi, amma heç bir sətir tapılmadı. Nəticədə ${b.y} sətir olmalıdır.`,j.tip||'WHERE və ya JOIN şərtini yoxla.'];
+  if(b.why==='empty')return[`Sorğu işlədi, amma heç bir sətir tapılmadı. Nəticədə ${b.y} sətir olmalıdır.`,j.tip];
   if(b.why==='cols')return[`Nəticədə ${b.y} sütun olmalıdır, səndə ${b.x} sütun var.`,b.x<b.y?'SELECT-dən sonra çatışmayan sütunu əlavə et, sütunların arasına vergül qoy.':'SELECT-dən sonra yalnız tapşırıqda istənilən sütunları saxla.'];
   if(b.why==='swap')return['Dəyərlər düzdür, amma sütunların yeri qarışıb.','SELECT-dən sonra sütunları tapşırıqdakı ardıcıllıqla yaz.'];
-  if(b.why==='order')return['Sətirlər düzdür, sıralama isə yox.',/ORDER BY[^)]*DESC\s*(LIMIT.*)?$/i.test(t.sol)?'Böyükdən kiçiyə sıralamaq üçün ORDER BY … DESC yaz.':'Kiçikdən böyüyə sıralamaq üçün ORDER BY yaz, DESC yazma.'];
+  if(b.why==='order')return[b.luck?'Sətirlər düzdür, amma sıra təsadüfən alınıb: sorğuda ORDER BY yoxdur.':'Sətirlər düzdür, sıralama isə yox.',/ORDER BY[^)]*DESC\s*(LIMIT.*)?$/i.test(t.sol)?'Böyükdən kiçiyə sıralamaq üçün ORDER BY … DESC yaz.':'Kiçikdən böyüyə sıralamaq üçün ORDER BY yaz, DESC yazma.'];
   const n=j.r.values.length,m=j.e.values.length,p=[];
   p.push(n!==m?`Nəticədə ${m} sətir olmalıdır, səndə ${n} sətir var.`:'Sətirlərin sayı düzdür, amma dəyərlər fərqlidir.');
   if(b.extra.length)p.push(n===m?`Səndə belə çıxıb: ${ex(b.extra)}. Bu düz deyil.`:`Olmamalı sətir: ${ex(b.extra)}.`);
   else if(b.miss.length)p.push(`Çatışmayan sətir: ${ex(b.miss)}.`);
-  return[p.join(' '),j.tip||'Hesablamanı və şərtləri tapşırığın mətni ilə bir də tutuşdur. Kömək üçün İpucu düyməsinə bas.'];
+  return[p.join(' '),j.tip];
 }
 
 function runSQL(t){
@@ -163,7 +180,7 @@ function runSQL(t){
     if(j.bad){const[a,b]=reason(t,src,j);h=box('no',a,b)+show(j.r)}
     else{
       const k=judge(t,src,true);
-      if(k.bad){const b=k.bad,x=(b.extra||[])[0]||(b.miss||[])[0];h=box('no','Nəticə bu cədvəldə düz çıxır, amma yeni məlumat əlavə olunsa, sorğu səhv işləyəcək.',`Cavabı əl ilə yazma, şərtləri tapşırığın mətni ilə tutuşdur.${x?` Yoxlamada səhv çıxan sətir: "${showRow(x)}".`:''}`)+show(j.r)}
+      if(k.bad){const b=k.bad,x=(b.extra||[])[0]||(b.miss||[])[0];h=box('no','Nəticə bu cədvəldə düz çıxır, amma yeni məlumat əlavə olunsa, sorğu səhv işləyəcək.',`${k.tip}${x?` Yoxlamada səhv çıxan sətir: "${showRow(x)}".`:''}`)+show(j.r)}
       else{ok=true;h=box('ok','Düzdür! Sorğun gözlənilən nəticəni verdi.','Sorğu yeni məlumatla da yoxlanıldı və düz işlədi.')+show(j.r)}
     }
   }catch(e){h=box('no','Sorğuda səhv var.',explainError(e.message,src,t))}
