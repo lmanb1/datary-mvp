@@ -1,16 +1,16 @@
 # Datary
 
-Data analitikası öyrədən platformanın işləyən demosu: SQL, Excel, Python və Power BI.
+Data analitikası öyrədən platforma: SQL, Excel, Python və Power BI.
 
-Canlı demo: https://datary-kappa.vercel.app
+Canlı sayt: https://datary-kappa.vercel.app
 
 ## Nə var
 
-- 20 qısa dərs: ürəklər, seriya, xal və həftəlik reytinq
+- 20 qısa dərs: ürəklər, seriya, xal və həftəlik liqa
 - 49 praktiki tapşırıq, onlardan 25-i SQL
 - Hər səhv cavab üçün ayrıca izah
 - 8 vaxtlı yarış (tam ekran)
-- Hesab yaratma və profil: hər kəs 0 xaldan başlayır
+- Profil və istəyə bağlı hesab, hər kəs 0 xaldan başlayır
 - Hədəflər, nişanlar, icma, mentor və paketlər səhifələri
 - İşıqlı və qaranlıq rejim, telefona uyğun görünüş
 
@@ -35,9 +35,9 @@ Sonra http://localhost:8000 ünvanına keç.
 - `js/app.js`: səhifələr və məntiq
 - `js/account.js`: hesab, giriş və profil
 
-## Hələ demo olan hissələr
+## Növbəti addımlar
 
-- Hesablar və nəticələr yalnız istifadəçinin öz brauzerində saxlanır, başqa cihazda görünmür
-- Real ödəniş və ortaq verilənlər bazası yoxdur
-- İstifadəçilər, mentorlar və qiymətlər nümunədir
-- Python və Power BI tapşırıqları simulyasiyadır
+- Hesabları və nəticələri serverdə saxlamaq (indi istifadəçinin brauzerindədir)
+- Ödəniş sistemini qoşmaq
+- İcma paylaşımlarını və mentor sessiyalarını serverə bağlamaq
+- Python və Power BI tapşırıqlarında kodu real icra etmək
