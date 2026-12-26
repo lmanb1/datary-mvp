@@ -24,3 +24,9 @@ nav{overflow-y:auto}
 textarea.code{field-sizing:content;max-height:420px;tab-size:2}
 .msg b+p{margin-top:4px}.msg p{overflow-wrap:anywhere}.msg.no p,.msg.ok p{color:var(--ink)}
 @media(min-width:821px){.keys{flex-wrap:wrap}.keys+.keys{display:none}}
+body.gate #app{display:block}body.gate nav{display:none}body.gate main{max-width:560px;padding-block:28px 48px}
+.gt{display:grid;gap:22px}.gt .logo{padding:0}.gp svg{width:120px}.gt input,.ed input{margin-top:6px}
+.clr{display:flex;gap:8px}.clr button{width:40px;height:40px;min-height:40px;flex:none;border-radius:50%;padding:0;border:3px solid transparent;color:#fff}.clr .on{border-color:var(--card);box-shadow:0 0 0 3px var(--blue)}
+.us{display:grid;grid-template-columns:42px minmax(0,1fr) auto;text-align:left;justify-content:stretch;padding:12px 14px;overflow-wrap:anywhere}
+.who{display:flex;gap:10px;align-items:center;color:inherit;text-decoration:none;font-size:15px;overflow-wrap:anywhere}.who .av{width:36px;height:36px;font-size:13px}
+.ed summary{cursor:pointer;color:var(--blue);font-weight:600;min-height:28px}[hidden]{display:none!important}
